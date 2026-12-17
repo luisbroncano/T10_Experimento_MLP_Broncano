@@ -1,0 +1,92 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot]{babel}
+\usepackage[a4paper,top=1.35cm,bottom=1.35cm,left=1.55cm,right=1.55cm]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage[backend=biber,style=numeric,sorting=none,maxbibnames=3]{biblatex}
+\addbibresource{referencias.bib}
+
+\sisetup{output-decimal-marker={,},group-separator={}}
+\hypersetup{colorlinks=false,pdfborder={0 0 0}}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{5pt}
+\setlength{\intextsep}{4pt}
+\setlist{nosep,leftmargin=1.4em}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titlespacing*{\subsection}{0pt}{4pt}{1pt}
+\captionsetup{font=small,labelfont=bf,skip=2pt}
+\pagestyle{plain}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries Experimento controlado en PyTorch para la predicción de deflexiones}\\[3pt]
+{\normalsize Luis Angel Broncano Marcelo}\\[1pt]
+{\small Departamento de Ingeniería en Obras Civiles, Universidad de Santiago de Chile}\\[-1pt]
+{\small Unidad 4 -- Test 3 (archivos del experimento: Test 10) \hfill 17 de diciembre de 2026}
+\end{center}
+\vspace{-3pt}
+\begin{center}\textbf{Resumen}\end{center}
+Se compararon dos perceptrones multicapa (MLP) para estimar la deflexión de vigas a partir de variables geométricas y de carga. El conjunto contiene 100 observaciones sintéticas de 20 vigas, separadas por identificador en entrenamiento, validación y prueba. Las redes difieren únicamente en el número de neuronas de su capa oculta. La variante de 64 neuronas obtuvo el menor RMSE de validación y fue seleccionada antes de evaluar test. En prueba, ambas MLP presentaron errores mayores que el baseline Euler--Bernoulli, resultado que se relaciona con el tamaño reducido del conjunto y la extrapolación a geometrías no cubiertas por entrenamiento.
+
+\section{Introducción}
+El objetivo fue comparar, bajo un protocolo controlado, dos redes MLP y una referencia analítica para estimar la deflexión transversal. El archivo entregado contiene 20 vigas con cinco casos de carga cada una y declara el origen \texttt{sintetico\_analitico\_con\_cortante}; por ello, los resultados no corresponden a ensayos físicos ni a simulaciones ANSYS. La comparación busca evaluar el comportamiento predictivo en el dominio disponible, no demostrar superioridad de una red frente al modelo físico.
+
+\section{Desarrollo}
+\subsection{Diseño experimental}
+Las entradas fueron $L$, $b$, $h$, $E$ y $P$, en unidades SI, y la respuesta fue la deflexión en mm. Se fijó la semilla 2026 y se permutaron los identificadores de viga: 12 grupos (60 registros) para \textit{train}, 4 (20) para \textit{validation} y 4 (20) para \textit{test}. Las intersecciones entre grupos fueron nulas. La media y desviación estándar de las entradas y de la respuesta se estimaron solo con \textit{train}, aplicándose luego sin reajuste a las otras particiones, siguiendo la prevención de fuga de información recomendada en la documentación de aprendizaje automático \cite{sklearnpitfalls}.
+
+Las redes tuvieron cinco entradas, una capa oculta ReLU y una salida. MLP A utilizó 32 neuronas y MLP B 64; esta fue la única diferencia experimental. Ambas emplearon Adam, tasa $0{,}003$, regularización $10^{-4}$, entrenamiento full-batch y un máximo de 1000 épocas. Se conservó el checkpoint de menor RMSE de validación. El flujo de entrenamiento y evaluación siguió la estructura de los tutoriales oficiales de PyTorch \cite{pytorchdocs}. La selección se hizo exclusivamente con \textit{validation}; test se consultó una sola vez al final.
+
+El baseline independiente de la etiqueta fue la viga en voladizo con carga puntual en el extremo:
+\begin{equation*}
+ I=\frac{bh^3}{12},\qquad \delta_{EB}=\frac{PL^3}{3EI},
+\end{equation*}
+con conversión de metros a milímetros. Se calcularon MAE y RMSE en mm.
+
+\subsection{Resultados y análisis}
+La MLP B fue seleccionada porque alcanzó RMSE de validación de \SI{0.2335}{mm}, frente a \SI{0.2931}{mm} de MLP A. Sin embargo, en test el baseline obtuvo MAE/RMSE de \SI{0.0367}{mm}/\SI{0.0541}{mm}, mientras que MLP B obtuvo \SI{1.8670}{mm}/\SI{3.2644}{mm}. Por tanto, la mejora de B respecto de A en validación fue pequeña y no se tradujo en precisión suficiente en las vigas reservadas.
+
+\begin{table}[H]
+\centering
+\caption{Métricas MAE/RMSE en mm. La selección de MLP se realizó con validation.}
+\small
+\begin{tabular}{lcc}
+\toprule
+Método & Validation (MAE / RMSE) & Test (MAE / RMSE)\\
+\midrule
+MLP A (32) & 0,2235 / 0,2931 & 1,9071 / 3,3512\\
+MLP B (64) & 0,1818 / 0,2335 & 1,8670 / 3,2644\\
+Euler--Bernoulli & 0,0176 / 0,0211 & 0,0367 / 0,0541\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\linewidth]{curvas.png}
+\caption{Izquierda: RMSE de entrenamiento y validación por época. Derecha: predicción frente a deflexión de referencia en test; la línea punteada representa igualdad.}
+\end{figure}
+
+Dos casos ilustran el error de la MLP B. Para V045-C05, la referencia fue \SI{12.8663}{mm}; la red predijo \SI{3.6644}{mm} (error absoluto \SI{9.2020}{mm}), mientras Euler--Bernoulli predijo \SI{12.6976}{mm} (error \SI{0.1687}{mm}). Para V033-C05, la referencia fue \SI{4.4338}{mm}; MLP B predijo \SI{2.7231}{mm} (error \SI{1.7108}{mm}) y Euler--Bernoulli \SI{4.4102}{mm} (error \SI{0.0236}{mm}). Ambos casos tienen longitudes superiores al máximo de entrenamiento (\SI{4.7321}{m}); V045, además, presenta ancho y altura inferiores a los mínimos de entrenamiento. La red extrapola combinaciones geométricas no representadas adecuadamente y subestima las deflexiones altas. La cercanía del baseline es coherente con que, en estos datos sintéticos, la contribución de cortante no domina la respuesta respecto de la flexión.
+
+El dominio de uso queda limitado a interpolaciones próximas a las dimensiones, materiales y cargas cubiertas por las 12 vigas de entrenamiento. Solo hay cuatro vigas en test, por lo que las métricas tienen incertidumbre y no garantizan generalización a otras geometrías, condiciones de apoyo, materiales o regímenes de carga.
+
+\section{Conclusiones y perspectivas}
+La comparación controlada favoreció a MLP B en validación, pero ninguna de las MLP igualó el baseline en test. El resultado muestra que un menor error de validación no garantiza buen comportamiento ante extrapolación por estructura. Para ampliar el dominio sería necesario incorporar más vigas que cubran las combinaciones geométricas extremas y contrastar con datos experimentales independientes. El baseline se mantuvo como referencia analítica y no se utilizó para entrenar las redes.
+
+\textbf{Declaración de uso de IA:} se utilizó asistencia generativa para apoyar la estructuración del código y la redacción. Las métricas presentadas provienen de la ejecución del notebook incluido; la asistencia no se consideró una fuente de validación numérica.
+
+\printbibliography[title={Referencias}]
+\end{document}

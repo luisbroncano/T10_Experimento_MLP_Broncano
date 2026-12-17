@@ -1,0 +1,78 @@
+{
+  "metadata": {
+    "assignment": "Test 3 U4 / archivos Test 10",
+    "seed": 2026,
+    "device": "cpu",
+    "python_version": "3.13.5",
+    "torch_version": "2.10.0+cpu",
+    "numpy_version": "2.3.5",
+    "pandas_version": "2.2.3",
+    "matplotlib_version": "3.10.8",
+    "dataset_rows": 100,
+    "beam_count": 20,
+    "cases_per_beam": 5,
+    "origin": ["sintetico_analitico_con_cortante"],
+    "features": ["L_m", "b_m", "h_m", "E_Pa", "P_N"],
+    "target": "delta_mm",
+    "split_method": "Permutación reproducible de beam_id ordenados; 12/4/4 vigas (60/20/20 registros)",
+    "split_ids": {
+      "train": ["V040","V044","V026","V035","V039","V027","V032","V041","V028","V038","V037","V034"],
+      "validation": ["V043","V042","V029","V031"],
+      "test": ["V045","V033","V030","V036"]
+    },
+    "scaling": "Estandarización de X e y con media y desviación de train solamente",
+    "x_scaler_mean_train": [3.371022499999999,0.3492608333333333,0.6108683333333331,32162677894.908337,10592.233999999999],
+    "x_scaler_std_train": [0.9135345830447527,0.061525944454126194,0.07074468847356825,2726811019.4711637,4498.35282238888],
+    "y_scaler_mean_train_mm": 0.7011765000000002,
+    "y_scaler_std_train_mm": 0.47202268101845485,
+    "train_feature_ranges": {
+      "L_m":{"min":2.30653,"max":4.73206},
+      "b_m":{"min":0.25557,"max":0.44866},
+      "h_m":{"min":0.47541,"max":0.76038},
+      "E_Pa":{"min":27311658947.7,"max":36905352170.3},
+      "P_N":{"min":3392.83,"max":23736.97}
+    },
+    "max_epochs":1000,
+    "selection_rule":"Menor RMSE de validation; test no participa en selección ni ajuste",
+    "test_evaluations":1
+  },
+  "protocol": {
+    "hidden_layers":1,"activation":"ReLU","optimizer":"Adam","learning_rate":0.003,
+    "weight_decay":0.0001,"batching":"Full batch","epochs_max":1000,
+    "changed_variable_only":"Número de neuronas en la única capa oculta (32 vs 64)"
+  },
+  "models": {
+    "MLP_A": {
+      "hidden_units":32,"best_epoch_by_validation":305,
+      "train":{"MAE_mm":0.011161538086764018,"RMSE_mm":0.015735960563562766},
+      "validation":{"MAE_mm":0.2234953988245964,"RMSE_mm":0.29307418082959324},
+      "test":{"MAE_mm":1.9070509868341445,"RMSE_mm":3.351156302356229}
+    },
+    "MLP_B": {
+      "hidden_units":64,"best_epoch_by_validation":343,
+      "train":{"MAE_mm":0.005628201410388944,"RMSE_mm":0.008477868578064755},
+      "validation":{"MAE_mm":0.18179621166067125,"RMSE_mm":0.23348321802491612},
+      "test":{"MAE_mm":1.8669523435312272,"RMSE_mm":3.264375773790265}
+    }
+  },
+  "selected_model_by_validation":"MLP_B",
+  "baseline_Euler_Bernoulli": {
+    "formula":"I=b*h^3/12; delta_mm=1000*P*L^3/(3*E*I)",
+    "independent_of_target":true,
+    "train":{"MAE_mm":0.016155320197586646,"RMSE_mm":0.018541275614033386},
+    "validation":{"MAE_mm":0.01760955677953324,"RMSE_mm":0.021130570980128126},
+    "test":{"MAE_mm":0.03668884965607487,"RMSE_mm":0.05414479199219945}
+  },
+  "two_extreme_MLP_B_cases_different_beams": [
+    {
+      "beam_id":"V045","case_id":"C05","delta_mm":12.866347,
+      "MLP_B_pred_mm":3.6643600463867188,"Euler_Bernoulli_pred_mm":12.697618580970197,
+      "MLP_B_abs_error_mm":9.20198695361328,"Euler_Bernoulli_abs_error_mm":0.16872841902980262
+    },
+    {
+      "beam_id":"V033","case_id":"C05","delta_mm":4.433845,
+      "MLP_B_pred_mm":2.7230916023254395,"Euler_Bernoulli_pred_mm":4.410243410633903,
+      "MLP_B_abs_error_mm":1.7107533976745604,"Euler_Bernoulli_abs_error_mm":0.023601589366096576
+    }
+  ]
+}
